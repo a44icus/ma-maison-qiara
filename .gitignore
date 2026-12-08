@@ -1,0 +1,18 @@
+# Secrets — ne jamais publier
+*.jks
+*.keystore
+keystore.properties
+local.properties
+id_ed25519*
+*.img
+*.bin
+companion.json
+
+# Fichiers générés
+*.apk
+*.aab
+build/
+.gradle/
+node_modules/
+app/android/app/src/main/assets/public/
+companion/qcompanion

@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Maison</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<div class="login" id="login">
+  <div class="logo" data-ic="shield-check"></div>
+  <h1>Ma Maison</h1>
+  <p>Alarme &amp; caméra — 100% local</p>
+  <label class="fld"><span class="lab">Adresse de la caméra</span>
+    <input id="lg-host" type="text" inputmode="url" autocapitalize="off" autocorrect="off" value="http://192.168.1.39"></label>
+  <label class="fld"><span class="lab">Mot de passe admin</span>
+    <input id="lg-pass" type="password" autocomplete="current-password" placeholder="Ton mot de passe"></label>
+  <button class="btn primary" id="lg-go" style="margin-top:16px">Se connecter</button>
+  <p id="lg-msg" class="lg-err"></p>
+</div>
+
+<div id="app" hidden>
+
+  <!-- ===== ACCUEIL (sombre) ===== -->
+  <section class="scr dark active" id="s-home">
+    <header class="hdr">
+      <button class="hdr-title" id="homeTitle"><span>Ma Maison</span> <span class="chev" data-ic="chevron-down"></span></button>
+      <button class="iconbtn" id="btnMenu" data-ic="more-horizontal" title="Réglages"></button>
+    </header>
+    <div class="home-scroll">
+      <div class="statewrap">
+        <div class="statebig" id="heroState">—</div>
+        <div class="statesub" id="connSub"></div>
+      </div>
+
+      <div id="homeAlerts"></div>
+      <div class="actions" id="homeActions"><!-- activer / countdown injecté --></div>
+
+      <button class="bigpill sos" id="btnSOS">
+        <span class="pill-badge sos">SOS</span>
+        <span class="pill-label">signal<br>d'urgence</span>
+      </button>
+
+      <button class="info-card" id="cardNotif">
+        <span class="ic" id="notifIc" data-ic="bell-off"></span>
+        <span class="info-label" id="notifLabel">Notifications</span>
+        <span class="chev" data-ic="chevron-right"></span>
+      </button>
+
+      <button class="info-card" id="cardCam">
+        <span class="ic" data-ic="video"></span>
+        <span class="info-label">Voir la caméra en direct</span>
+        <span class="chev" data-ic="chevron-right"></span>
+      </button>
+
+      <div class="feed-list" id="homeFeed"></div>
+
+      <div class="playbig-wrap" id="playBigWrap" hidden>
+        <button class="playbig" id="playBig" data-ic="play"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== CAMÉRA / ACTIVITÉ (sombre) ===== -->
+  <section class="scr dark" id="s-cam">
+    <header class="hdr">
+      <button class="iconbtn" data-nav="back" data-ic="chevron-down"></button>
+      <div class="hdr-center" id="camTitle">Caméra</div>
+      <button class="iconbtn ghost"></button>
+    </header>
+    <div class="seg3">
+      <button class="seg-b active" data-seg="live"><span class="dotm" data-ic="play"></span> En Direct</button>
+      <button class="seg-b" data-seg="rec"><span class="dotm" data-ic="circle-play"></span> Enregistrements</button>
+      <button class="seg-b" data-seg="hist"><span class="dotm" data-ic="clock"></span> Historique</button>
+    </div>
+
+    <div class="cam-pane" id="pane-live">
+      <div class="videowrap">
+        <video id="video" playsinline muted></video>
+        <span class="live-badge" id="liveBadge" hidden><span class="live-dot"></span>EN DIRECT</span>
+        <div class="live-room" id="liveRoom" hidden>Principale</div>
+        <button class="vfull" id="camFull" data-ic="maximize"></button>
+        <div class="vover" id="vover"><span class="muted">Appuie sur lecture pour le direct</span></div>
+      </div>
+      <div class="cam-bar">
+        <div class="cam-bar-l"><b>Caméra</b><span id="camRoom" class="muted">Principale</span></div>
+        <button class="roundbtn big" id="camPlay" data-ic="play"></button>
+        <div class="cam-bar-r">
+          <button class="roundbtn sm" id="camSnap" data-ic="camera" title="Photo"></button>
+          <button class="roundbtn sm" id="camRec" data-ic="film" title="Enregistrer maintenant"></button>
+          <button class="roundbtn sm" id="camShutter" data-ic="eye" title="Cache objectif"></button>
+          <button class="roundbtn sm" id="camAudioBtn" data-ic="bell-off" title="Son"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cam-pane" id="pane-rec" hidden>
+      <div class="filterbar" id="recFilter"><button class="fchip active" data-rf="all">Tous</button><button class="fchip" data-rf="fav">★ Favoris</button></div>
+      <div class="pad" id="recList"></div>
+    </div>
+    <div class="cam-pane" id="pane-hist" hidden>
+      <div class="filterbar" id="histFilter">
+        <button class="fchip active" data-f="all">Tout</button>
+        <button class="fchip" data-f="motion">Mouvement</button>
+        <button class="fchip" data-f="door">Ouverture</button>
+        <button class="fchip" data-f="alarm">Alarme</button>
+        <button class="fchip clear" data-f="clear">${""}Effacer</button>
+      </div>
+      <div class="pad" id="histList"></div>
+    </div>
+  </section>
+
+  <!-- ===== RÉGLAGES (liste sombre) ===== -->
+  <section class="scr dark" id="s-set">
+    <header class="hdr">
+      <div class="hdr-center">Réglages</div>
+      <button class="iconbtn" data-nav="home" data-ic="x"></button>
+    </header>
+    <div class="menu-list">
+      <button class="menu-row" data-go="s-objets"><span>Objets</span><span class="chev" data-ic="chevron-right"></span></button>
+      <button class="menu-row" data-go="s-notif"><span>Notifications &amp; enregistrements</span><span class="chev" data-ic="chevron-right"></span></button>
+      <button class="menu-row" data-go="s-sched"><span>Planification</span><span class="chev" data-ic="chevron-right"></span></button>
+      <button class="menu-row" data-go="s-scenes"><span>Scènes</span><span class="chev" data-ic="chevron-right"></span></button>
+      <button class="menu-row" data-go="s-dash"><span>Tableau de bord</span><span class="chev" data-ic="chevron-right"></span></button>
+      <button class="menu-row" data-go="s-codes"><span>Codes clavier</span><span class="chev" data-ic="chevron-right"></span></button>
+      <button class="menu-row" data-go="s-alarm"><span>Réglages de l'alarme</span><span class="chev" data-ic="chevron-right"></span></button>
+      <button class="menu-row" data-go="s-siren"><span>Sirène</span><span class="chev" data-ic="chevron-right"></span></button>
+      <button class="menu-row" data-go="s-general"><span>Général</span><span class="chev" data-ic="chevron-right"></span></button>
+    </div>
+    <p class="foot">Propulsé par OpenQiara • 100% local</p>
+  </section>
+
+  <!-- ===== OBJETS (clair) ===== -->
+  <section class="scr light" id="s-objets">
+    <header class="hdr light">
+      <button class="iconbtn" data-nav="back" data-ic="chevron-left"></button>
+      <div class="hdr-center">Objets</div><span class="iconbtn ghost"></span>
+    </header>
+    <div class="obj-list" id="objList"></div>
+    <div class="obj-add"><button class="btn primary" id="btnAddObj"><span data-ic="plus"></span> Ajouter un objet</button></div>
+  </section>
+
+  <!-- ===== DÉTAIL OBJET (clair) ===== -->
+  <section class="scr light" id="s-detail">
+    <header class="hdr light">
+      <button class="iconbtn" data-nav="back" data-ic="chevron-left"></button>
+      <div class="hdr-center" id="detTitle"></div><span class="iconbtn ghost"></span>
+    </header>
+    <div class="det-body" id="detBody"></div>
+  </section>
+
+  <!-- ===== CODES (clair) ===== -->
+  <section class="scr light" id="s-codes">
+    <header class="hdr light">
+      <button class="iconbtn" data-nav="back" data-ic="chevron-left"></button>
+      <div class="hdr-center">Codes clavier</div><span class="iconbtn ghost"></span>
+    </header>
+    <div class="form-body">
+      <p class="hint">Codes à 4 chiffres pour armer / désarmer au clavier.</p>
+      <div id="codesList"></div>
+      <div class="row2"><button class="btn ghost sm" id="btnAddCode"><span data-ic="plus"></span> Ajouter</button>
+        <button class="btn primary sm" id="btnSaveCodes">Enregistrer</button></div>
+    </div>
+  </section>
+
+  <!-- ===== ALARME (clair) ===== -->
+  <section class="scr light" id="s-alarm">
+    <header class="hdr light">
+      <button class="iconbtn" data-nav="back" data-ic="chevron-left"></button>
+      <div class="hdr-center">Réglages de l'alarme</div><span class="iconbtn ghost"></span>
+    </header>
+    <div class="form-body">
+      <label class="fld"><span class="lab">Sons de la sirène</span>
+        <select id="cfgSounds"><option value="all">Tous (bips + alarme)</option><option value="alarm_only">Alarme seulement</option><option value="none">Aucun</option></select></label>
+      <div class="grid2">
+        <label class="fld"><span class="lab">Délai sortie (s)</span><input id="cfgArming" type="number" min="0" max="255"></label>
+        <label class="fld"><span class="lab">Délai entrée (s)</span><input id="cfgPending" type="number" min="0" max="255"></label>
+      </div>
+      <label class="fld"><span class="lab">Durée de l'alarme (s)</span><input id="cfgWail" type="number" min="1" max="510"></label>
+      <label class="fld"><span class="lab">Cache objectif suit l'alarme</span>
+        <select id="cfgShutter"><option value="none">Manuel</option><option value="away">En absence</option><option value="all">Toujours</option></select></label>
+      <input type="hidden" id="cfgMode" value="standalone">
+      <button class="btn primary" id="btnSaveAlarm">Enregistrer</button>
+    </div>
+  </section>
+
+  <!-- ===== NOTIFICATIONS (clair) ===== -->
+  <section class="scr light" id="s-notif">
+    <header class="hdr light">
+      <button class="iconbtn" data-nav="back" data-ic="chevron-left"></button>
+      <div class="hdr-center">Notifications</div><span class="iconbtn ghost"></span>
+    </header>
+    <div class="form-body">
+      <p class="hint">Alertes push (via ntfy) et clips vidéo sur détection.</p>
+      <div class="lrow"><span>Activer les notifications</span><label class="switch"><input type="checkbox" id="nEnabled"><i></i></label></div>
+      <label class="fld"><span class="lab">Sujet ntfy (secret, unique)</span>
+        <div class="row2"><input id="nTopic" placeholder="maison-xxxxxx"><button class="btn ghost sm" id="nGen">Générer</button></div></label>
+      <div class="lrow"><span><span data-ic="scan-eye"></span> Mouvement</span><label class="switch"><input type="checkbox" id="nMotion"><i></i></label></div>
+      <div class="lrow"><span><span data-ic="door-open"></span> Ouverture</span><label class="switch"><input type="checkbox" id="nDoor"><i></i></label></div>
+      <div class="lrow"><span><span data-ic="siren"></span> Alarme</span><label class="switch"><input type="checkbox" id="nAlarm"><i></i></label></div>
+      <div class="lrow"><span><span data-ic="film"></span> Enregistrer les clips</span><label class="switch"><input type="checkbox" id="nRec"><i></i></label></div>
+      <label class="fld"><span class="lab">Durée des clips (s)</span><input id="nRecSecs" type="number" min="5" max="60" value="20"></label>
+      <p class="hint" style="margin-top:18px"><b>Contenu des alertes</b></p>
+      <div class="lrow"><span><span data-ic="camera"></span> Joindre une photo</span><label class="switch"><input type="checkbox" id="nSnap"><i></i></label></div>
+      <div class="lrow"><span><span data-ic="shield-x"></span> Boutons « Voir » / « Désarmer »</span><label class="switch"><input type="checkbox" id="nActs"><i></i></label></div>
+      <p class="hint">« Désarmer » ne marche qu'à la maison ou avec le VPN WireGuard activé.</p>
+      <p class="hint" style="margin-top:18px"><b>Santé des capteurs</b></p>
+      <div class="lrow"><span><span data-ic="battery-low"></span> Batterie faible</span><label class="switch"><input type="checkbox" id="nBat"><i></i></label></div>
+      <label class="fld"><span class="lab">Seuil batterie (%)</span><input id="nBatLow" type="number" min="5" max="50" value="20"></label>
+      <div class="lrow"><span><span data-ic="wifi-off"></span> Capteur injoignable</span><label class="switch"><input type="checkbox" id="nOff"><i></i></label></div>
+      <p class="hint" style="margin-top:18px"><b>Résumé quotidien</b></p>
+      <div class="lrow"><span><span data-ic="chart-column"></span> Envoyer un résumé</span><label class="switch"><input type="checkbox" id="nSum"><i></i></label></div>
+      <div class="row2"><label class="fld" style="flex:1"><span class="lab">Heure</span><input id="nSumAt" type="time" value="20:00"></label>
+        <button class="btn ghost sm" id="nSumTest" style="align-self:flex-end">Envoyer maintenant</button></div>
+      <p class="hint" style="margin-top:18px"><b>Stockage</b> <span id="nDisk" class="muted"></span></p>
+      <label class="fld"><span class="lab">Supprimer les vieux clips au-delà de (% de la carte SD)</span><input id="nDiskMax" type="number" min="10" max="95" value="80"></label>
+      <div class="row2" style="margin-top:14px"><button class="btn primary sm" id="nSave">Enregistrer</button><button class="btn ghost sm" id="nTest"><span data-ic="bell-ring"></span> Tester</button></div>
+      <p class="hint">Appli fermée : installe <b>ntfy</b> et abonne-toi au sujet. <a id="nHelp" class="lnk">Comment faire ?</a></p>
+    </div>
+  </section>
+
+  <!-- ===== SCÈNES (clair) ===== -->
+  <section class="scr light" id="s-scenes">
+    <header class="hdr light">
+      <button class="iconbtn" data-nav="back" data-ic="chevron-left"></button>
+      <div class="hdr-center">Scènes</div><span class="iconbtn ghost"></span>
+    </header>
+    <div class="form-body">
+      <p class="hint">Un appui = plusieurs actions d'un coup.</p>
+      <div id="sceneList"></div>
+    </div>
+  </section>
+
+  <!-- ===== TABLEAU DE BORD (clair) ===== -->
+  <section class="scr light" id="s-dash">
+    <header class="hdr light">
+      <button class="iconbtn" data-nav="back" data-ic="chevron-left"></button>
+      <div class="hdr-center">Tableau de bord</div><span class="iconbtn ghost"></span>
+    </header>
+    <div class="form-body" id="dashBody"></div>
+  </section>
+
+  <!-- ===== PLANIFICATION (clair) ===== -->
+  <section class="scr light" id="s-sched">
+    <header class="hdr light">
+      <button class="iconbtn" data-nav="back" data-ic="chevron-left"></button>
+      <div class="hdr-center">Planification</div><span class="iconbtn ghost"></span>
+    </header>
+    <div class="form-body">
+      <p class="hint">Automatise l'armement, le désarmement et le cache objectif selon des horaires. Fonctionne même appli fermée (géré par la caméra).</p>
+      <div id="schedList"></div>
+      <button class="btn primary" id="btnAddSched" style="margin-top:12px"><span data-ic="plus"></span> Ajouter une programmation</button>
+    </div>
+  </section>
+
+  <!-- ===== SIRÈNE (clair) ===== -->
+  <section class="scr light" id="s-siren">
+    <header class="hdr light">
+      <button class="iconbtn" data-nav="back" data-ic="chevron-left"></button>
+      <div class="hdr-center">Sirène</div><span class="iconbtn ghost"></span>
+    </header>
+    <div class="form-body">
+      <p class="hint">Teste ta sirène sans déclencher d'alerte.</p>
+      <button class="btn ghost" id="btnSirenTest"><span data-ic="bell"></span> Test discret (bip)</button>
+      <button class="btn dang" id="btnSirenAlarm" style="margin-top:10px"><span data-ic="megaphone"></span> Test alarme (fort)</button>
+    </div>
+  </section>
+
+  <!-- ===== GÉNÉRAL (clair) ===== -->
+  <section class="scr light" id="s-general">
+    <header class="hdr light">
+      <button class="iconbtn" data-nav="back" data-ic="chevron-left"></button>
+      <div class="hdr-center">Général</div><span class="iconbtn ghost"></span>
+    </header>
+    <div class="form-body">
+      <div class="lrow"><span>Version</span><span class="muted" id="sysVer">—</span></div>
+      <div class="lrow"><span>Mise à jour</span><button class="btn ghost sm" id="btnUpdate"><span data-ic="download"></span> Vérifier</button></div>
+      <div class="lrow"><span>Mot de passe</span><button class="btn ghost sm" id="btnPass"><span data-ic="key-round"></span> Modifier</button></div>
+      <div class="lrow"><span>Redémarrer la caméra</span><button class="btn dang sm" id="btnReboot"><span data-ic="power"></span></button></div>
+      <button class="btn ghost" id="btnLogout" style="margin-top:18px"><span data-ic="log-out"></span> Déconnexion</button>
+    </div>
+  </section>
+
+</div>
+
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div id="toast"></div>
+
+<script src="icons.js"></script>
+<script src="hls.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

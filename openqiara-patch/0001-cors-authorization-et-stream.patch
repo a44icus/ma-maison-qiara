@@ -1,0 +1,21 @@
+diff --git a/internal/web/server.go b/internal/web/server.go
+index 070eb1d..c5b06e1 100644
+--- a/internal/web/server.go
++++ b/internal/web/server.go
+@@ -287,6 +287,7 @@ func (s *Server) routes() (*http.ServeMux, error) {
+ 
+ 	// CORS preflight
+ 	mux.HandleFunc("OPTIONS /api/", s.handleOptions)
++	mux.HandleFunc("OPTIONS /stream/", s.handleOptions)
+ 
+ 	// Deux filets distincts, à ne pas confondre :
+ 	//
+@@ -451,7 +452,7 @@ func (s *Server) basicAuth(next http.Handler) http.Handler {
+ func (s *Server) handleOptions(w http.ResponseWriter, r *http.Request) {
+ 	w.Header().Set("Access-Control-Allow-Origin", "*")
+ 	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
++	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+ 	w.WriteHeader(http.StatusNoContent)
+ }
+ 
