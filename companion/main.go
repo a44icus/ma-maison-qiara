@@ -33,6 +33,7 @@ const (
 	recDir   = "/media/companion/rec"
 	histFile = "/media/companion/history.jsonl"
 	stateFile = "/media/companion/state.json"
+	wwwDir   = "/media/companion/www" // web app (iPhone : Safari → écran d'accueil)
 	apiPort  = ":8099"
 )
 
@@ -818,6 +819,17 @@ func serveAPI() {
 		if !authOK(r) { http.Error(w, `{"error":"auth"}`, 401); return }
 		histMu.Lock(); hist = nil; os.Remove(histFile); histMu.Unlock()
 		w.Write([]byte(`{"ok":true}`))
+	})
+	// Web app : l'interface de l'appli, servie telle quelle. Pas de cache,
+	// pour qu'une mise à jour des fichiers soit prise en compte au lancement.
+	files := http.FileServer(http.Dir(wwwDir))
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "GET" && r.Method != "HEAD" { http.Error(w, "method", 405); return }
+		w.Header().Set("Cache-Control", "no-cache")
+		if strings.HasSuffix(r.URL.Path, ".json") && strings.Contains(r.URL.Path, "manifest") {
+			w.Header().Set("Content-Type", "application/manifest+json")
+		}
+		files.ServeHTTP(w, r)
 	})
 	fmt.Println("qcompanion API on", apiPort)
 	http.ListenAndServe(apiPort, mux)

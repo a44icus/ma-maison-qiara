@@ -8,7 +8,7 @@ Ce dépôt contient de quoi le faire marcher **en 100 % local, sans aucun cloud*
 |---|---|---|
 | [OpenQiara](https://github.com/Caligone/openqiara) (projet tiers, + [un petit correctif](#correctif-openqiara-cors)) | Remplace le cloud : capteurs, alarme, vidéo en direct, interface web | Sur la caméra |
 | **qcompanion** (`companion/`) | Ajoute historique, clips vidéo, notifications push, santé des capteurs, résumé quotidien | Sur la caméra |
-| **Ma Maison** (`app/`) | Application Android qui pilote le tout | Sur le téléphone |
+| **Ma Maison** (`app/`) | Application qui pilote le tout : APK Android, ou web app pour iPhone servie par la caméra | Sur le téléphone |
 
 > Chez Qiara, **la caméra est l'unité centrale** : il n'y a pas de boîtier séparé. Tout le logiciel tourne donc sur la caméra elle-même (ARMv7, 2 cœurs, 128 Mo de RAM), sur sa carte SD.
 
@@ -21,11 +21,12 @@ Ce dépôt contient de quoi le faire marcher **en 100 % local, sans aucun cloud*
 3. [Installation](#installation)
 4. [Le companion (qcompanion)](#le-companion-qcompanion)
 5. [L'application Android](#lapplication-android)
-6. [Accès depuis l'extérieur](#accès-depuis-lextérieur)
-7. [Correctif OpenQiara (CORS)](#correctif-openqiara-cors)
-8. [Pièges rencontrés](#pièges-rencontrés)
-9. [Sécurité et vie privée](#sécurité-et-vie-privée)
-10. [Licence](#licence)
+6. [Sur iPhone (web app)](#sur-iphone-web-app)
+7. [Accès depuis l'extérieur](#accès-depuis-lextérieur)
+8. [Correctif OpenQiara (CORS)](#correctif-openqiara-cors)
+9. [Pièges rencontrés](#pièges-rencontrés)
+10. [Sécurité et vie privée](#sécurité-et-vie-privée)
+11. [Licence](#licence)
 
 ---
 
@@ -122,6 +123,9 @@ ssh $CAM "chmod 755 /media/companion/qcompanion"
 # l'envoi HTTPS vers ntfy.sh échoue.
 ssh $CAM "cat > /data/cacert.pem" < /etc/ssl/certs/ca-certificates.crt
 
+# Interface web (web app iPhone, servie sur le port 8099)
+tar -C app/www -cf - . | ssh $CAM "mkdir -p /media/companion/www && tar xf - -C /media/companion/www"
+
 # Lancement au démarrage, avec relance automatique
 ssh $CAM "cat > /data/post_boot.sh" < camera/post_boot.sh
 ssh $CAM "sh /data/post_boot.sh"
@@ -158,6 +162,7 @@ Source : [`companion/main.go`](companion/main.go) — Go, bibliothèque standard
 | `/media/companion/qcompanion.log` | Journal (rotation à 1 Mo) |
 | `/media/companion/history.jsonl` | Historique (une ligne JSON par événement, 500 gardés en mémoire) |
 | `/media/companion/rec/<id>/` | Un clip : segments `.ts`, `index.m3u8`, `meta.json`, `.fav` si favori |
+| `/media/companion/www/` | Interface de l'appli, servie sur `http://<caméra>:8099/` (web app iPhone) |
 | `/media/companion/state.json` | Dernières alertes batterie envoyées (évite les doublons après redémarrage) |
 | `/data/companion.json` | Configuration (contient le mot de passe administrateur : droits 600) |
 
@@ -184,6 +189,7 @@ Toutes les routes sauf `/api/health` et `/api/quick` exigent l'authentification 
 
 | Méthode | Route | Rôle |
 |---|---|---|
+| GET | `/` | Interface de l'appli (web app) |
 | GET | `/api/health` | Le companion répond-il ? |
 | GET / PUT | `/api/config` | Lire / modifier la configuration (le mot de passe n'est jamais renvoyé) |
 | GET | `/api/status` | Capteurs (batterie, joignable) et % de la carte SD |
@@ -242,6 +248,33 @@ keytool -genkeypair -v -keystore mamaison.jks -alias mamaison -keyalg RSA -keysi
 > ⚠️ Conservez précieusement votre clé : toute mise à jour doit être signée avec **la même clé**, sinon Android refuse de l'installer par-dessus l'ancienne version. L'APK publiée ici est signée avec la clé de l'auteur : pour passer à une version que vous compilez vous-même, il faudra désinstaller l'application au préalable.
 
 Sous Windows, dans `local.properties` et `keystore.properties`, écrivez les chemins avec des `/` : le `\` est interprété comme un caractère d'échappement.
+
+---
+
+## Sur iPhone (web app)
+
+Une APK ne s'installe pas sur iPhone, et une vraie appli iOS demanderait un Mac et un abonnement développeur Apple (sinon elle expire tous les 7 jours). La solution retenue : **le companion sert lui-même l'interface de l'appli**, que l'on ajoute à l'écran d'accueil. Elle s'ouvre alors en plein écran, avec son icône, comme une appli normale. C'est gratuit, sans expiration, et la mise à jour se fait en remplaçant les fichiers sur la caméra.
+
+**Installer sur l'iPhone**
+1. Connectez l'iPhone au Wi-Fi de la maison (ou activez le VPN WireGuard).
+2. Dans **Safari**, ouvrez `http://<ip-de-la-caméra>:8099`.
+3. Bouton **Partager** → **Sur l'écran d'accueil** → **Ajouter**.
+4. Ouvrez « Ma Maison » depuis l'écran d'accueil. L'adresse de la caméra est déjà remplie : entrez le mot de passe administrateur une fois.
+
+**Notifications** : installez l'application **ntfy** depuis l'App Store et abonnez-vous au même sujet que sur Android (serveur ntfy.sh).
+
+**Bon à savoir**
+- La vidéo en direct et les clips demandent **iOS 17.1 ou plus récent**.
+- Comme l'APK, la web app ne fonctionne qu'à la maison ou avec le VPN : c'est la caméra qui la sert.
+- La web app garde ses propres réglages, séparés de Safari : il faut se connecter une fois depuis l'icône.
+
+**Installer ou mettre à jour les fichiers sur la caméra**
+
+```sh
+tar -C app/www -cf - . | ssh $CAM "rm -rf /media/companion/www && mkdir -p /media/companion/www && tar xf - -C /media/companion/www"
+```
+
+Le companion sert le dossier `/media/companion/www` sur `/` (sans cache, pour que les mises à jour soient prises en compte au lancement). L'appli communique ensuite avec OpenQiara sur le port 80 : le [correctif CORS](#correctif-openqiara-cors) est donc nécessaire ici aussi.
 
 ---
 

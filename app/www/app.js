@@ -1,7 +1,9 @@
 "use strict";
 /* ===== Ma Maison — client OpenQiara (UI façon Qiara) ===== */
 const LS = window.localStorage;
-let BASE = LS.getItem("base") || "http://192.168.1.39";
+// Servie par la caméra (web app iPhone) : l'adresse est celle de la page.
+const SERVED = /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+let BASE = LS.getItem("base") || (SERVED ? "http://" + location.hostname : "http://192.168.1.39");
 let AUTH = LS.getItem("auth") || "";
 const state = { status:null, alarm:null, sensors:[], codes:[], hist:[], recs:[], comp:null, histFilter:"all", recFilter:"all" };
 let sse=null, hls=null, recHls=null, timerInt=null, feedTimer=null, pairPoll=null;
