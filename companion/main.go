@@ -22,6 +22,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
@@ -61,6 +62,8 @@ type Config struct {
 	SummaryTime  string `json:"summary_time"` // "HH:MM"
 	// Purge des clips selon l'espace disque
 	DiskMaxPct int `json:"disk_max_pct"`
+	// Vie privée : cache objectif fermé = pas de détection, d'enregistrement ni d'alerte
+	PrivacyShutter bool `json:"privacy_shutter"`
 }
 
 // Sched : planification automatique (tourne sur la caméra, même app fermée).
@@ -382,6 +385,7 @@ func onSensor(d map[string]any) {
 	lastSensor[id] = d
 	name := sensorName(d)
 	cfgMu.RLock(); c := cfg; cfgMu.RUnlock()
+	if c.PrivacyShutter && shutterClosed() { return } // vie privée : rien n'est détecté, enregistré ni notifié
 	if strings.Contains(tn, "DWS") {
 		open := asBool(d, "open")
 		if open && (prev == nil || !asBool(prev, "open")) {
@@ -400,6 +404,52 @@ func onSensor(d map[string]any) {
 			if c.RecordEnabled && dbOK(id) { e.Rec = startRecord("Mouvement — " + name) }
 			addEvent(e)
 		}
+	}
+}
+
+// ---- vie privée : état du cache objectif ----
+// OpenQiara n'expose pas l'état du cache par son API, mais l'enregistre
+// dans sa config (shutter_closed, absent quand il est ouvert).
+const oqCfgPath = "/data/openqiara.json"
+
+var shutterState atomic.Bool
+
+func readShutter() (closed bool, ok bool) {
+	b, err := os.ReadFile(oqCfgPath)
+	if err != nil { return false, false }
+	var v struct{ ShutterClosed bool `json:"shutter_closed"` }
+	if json.Unmarshal(b, &v) != nil { return false, false }
+	return v.ShutterClosed, true
+}
+func shutterClosed() bool {
+	if c, ok := readShutter(); ok { shutterState.Store(c) }
+	return shutterState.Load()
+}
+
+// shutterLoop note dans l'historique chaque changement d'état du cache.
+func shutterLoop() {
+	last, _ := readShutter()
+	shutterState.Store(last)
+	var lastMod time.Time
+	for {
+		time.Sleep(3 * time.Second)
+		st, err := os.Stat(oqCfgPath)
+		if err != nil || st.ModTime().Equal(lastMod) { continue }
+		lastMod = st.ModTime()
+		c, ok := readShutter()
+		if !ok || c == last { continue }
+		last = c
+		shutterState.Store(c)
+		cfgMu.RLock(); priv := cfg.PrivacyShutter; cfgMu.RUnlock()
+		title := "Cache objectif ouvert"
+		icon := "eye"
+		if c {
+			title, icon = "Cache objectif fermé", "eye-off"
+		}
+		if priv {
+			if c { title += " — détections et alertes suspendues" } else { title += " — détections et alertes reprises" }
+		}
+		addEvent(Event{Time: now(), Kind: "privacy", Icon: icon, Title: title})
 	}
 }
 
@@ -811,7 +861,7 @@ func serveAPI() {
 		cors(w); if r.Method == "OPTIONS" { return }
 		if !authOK(r) { http.Error(w, `{"error":"auth"}`, 401); return }
 		healthMu.Lock(); s := sensorCache; healthMu.Unlock()
-		json.NewEncoder(w).Encode(map[string]any{"sensors": s, "disk_pct": diskPct()})
+		json.NewEncoder(w).Encode(map[string]any{"sensors": s, "disk_pct": diskPct(), "shutter_closed": shutterClosed()})
 	})
 	// Vider l'historique.
 	mux.HandleFunc("/api/history/clear", func(w http.ResponseWriter, r *http.Request) {
@@ -950,5 +1000,6 @@ func main() {
 	go sseLoop()
 	go scheduler()
 	go healthLoop()
+	go shutterLoop()
 	serveAPI()
 }

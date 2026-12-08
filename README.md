@@ -47,6 +47,7 @@ Ce dépôt contient de quoi le faire marcher **en 100 % local, sans aucun cloud*
 - 🔋 **Alerte batterie faible** (seuil réglable, au plus une fois par jour et par capteur).
 - 📡 **Alerte capteur injoignable**, puis « de retour » quand il répond à nouveau.
 - 📊 **Résumé quotidien** à l'heure choisie : ouvertures, mouvements, alarmes, clips, batteries, capteurs muets, espace sur la carte SD.
+- 🙈 **Vie privée** (option) : cache objectif fermé = ni détection, ni clip, ni notification pour les ouvertures et mouvements. L'alarme déclenchée et la santé des capteurs restent signalées. Chaque fermeture/ouverture du cache est notée dans l'historique.
 - ⏰ **Plages horaires** : alarme activée ou désactivée automatiquement à heure fixe, selon les jours.
 - 🧹 **Nettoyage automatique** : 50 clips maximum, et suppression des plus anciens au-delà d'un pourcentage de la carte SD (80 % par défaut). Les favoris ne sont jamais supprimés.
 - ♻️ **Relance automatique** du companion s'il s'arrête.
@@ -179,6 +180,7 @@ Source : [`companion/main.go`](companion/main.go) — Go, bibliothèque standard
 | `notify_battery` / `battery_low` | `true` / `20` | Alerte batterie faible et son seuil (%) |
 | `notify_offline` | `true` | Alerte capteur injoignable / de retour |
 | `daily_summary` / `summary_time` | `true` / `20:00` | Résumé quotidien |
+| `privacy_shutter` | `false` | Cache fermé = pas de détection, d'enregistrement ni d'alerte (l'état du cache est lu dans `/data/openqiara.json`, qu'OpenQiara n'expose pas par son API) |
 | `schedules` | `[]` | Plages horaires : `{"action":"arm_away","time":"22:00","days":[1,2,3,4,5],"enabled":true}` — actions `arm_away`, `arm_night`, `disarm`, `shutter_open`, `shutter_close` ; jours 0 = dimanche … 6 = samedi, vide = tous les jours |
 
 Une mise à jour de la configuration **fusionne** avec l'existante : un champ absent garde sa valeur. Une ancienne version de l'application ne peut donc pas effacer les réglages plus récents.
@@ -192,7 +194,7 @@ Toutes les routes sauf `/api/health` et `/api/quick` exigent l'authentification 
 | GET | `/` | Interface de l'appli (web app) |
 | GET | `/api/health` | Le companion répond-il ? |
 | GET / PUT | `/api/config` | Lire / modifier la configuration (le mot de passe n'est jamais renvoyé) |
-| GET | `/api/status` | Capteurs (batterie, joignable) et % de la carte SD |
+| GET | `/api/status` | Capteurs (batterie, joignable), % de la carte SD et état du cache (`shutter_closed`) |
 | GET | `/api/history` | Historique, du plus récent au plus ancien |
 | POST | `/api/history/clear` | Vider l'historique |
 | GET | `/api/recordings` | Liste des clips |

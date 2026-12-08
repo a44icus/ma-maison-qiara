@@ -383,9 +383,9 @@ async function loadNotif(){
   $("#nRec").checked=!!c.record_enabled;$("#nRecSecs").value=c.record_seconds||20;
   $("#nSnap").checked=c.notify_snapshot!==false;$("#nActs").checked=c.notify_actions!==false;
   $("#nBat").checked=c.notify_battery!==false;$("#nBatLow").value=c.battery_low||20;$("#nOff").checked=c.notify_offline!==false;
-  $("#nSum").checked=c.daily_summary!==false;$("#nSumAt").value=c.summary_time||"20:00";$("#nDiskMax").value=c.disk_max_pct||80;
+  $("#nSum").checked=c.daily_summary!==false;$("#nSumAt").value=c.summary_time||"20:00";$("#nDiskMax").value=c.disk_max_pct||80;$("#nPriv").checked=!!c.privacy_shutter;
   setNotifCard(!!c.ntfy_enabled);
-  try{const st=await compApi("GET","/api/status");$("#nDisk").textContent=st&&st.disk_pct!=null?"— carte SD utilisée à "+st.disk_pct+" %":"";}catch(e){$("#nDisk").textContent="";}
+  try{const st=await compApi("GET","/api/status");$("#nDisk").textContent=st&&st.disk_pct!=null?"— carte SD utilisée à "+st.disk_pct+" %":"";$("#nShut").textContent=st&&st.shutter_closed!=null?(st.shutter_closed?"— cache actuellement fermé":"— cache actuellement ouvert"):"";}catch(e){$("#nDisk").textContent="";}
 }
 function setNotifCard(on){
   $("#notifIc").innerHTML=ic(on?"bell":"bell-off");
@@ -398,7 +398,7 @@ async function saveNotif(){
     notify_door:$("#nDoor").checked,notify_alarm:$("#nAlarm").checked,record_enabled:$("#nRec").checked,record_seconds:+$("#nRecSecs").value||20,
     notify_snapshot:$("#nSnap").checked,notify_actions:$("#nActs").checked,notify_battery:$("#nBat").checked,
     battery_low:+$("#nBatLow").value||20,notify_offline:$("#nOff").checked,daily_summary:$("#nSum").checked,
-    summary_time:$("#nSumAt").value||"20:00",disk_max_pct:+$("#nDiskMax").value||80});
+    summary_time:$("#nSumAt").value||"20:00",disk_max_pct:+$("#nDiskMax").value||80,privacy_shutter:$("#nPriv").checked});
     setNotifCard($("#nEnabled").checked);toast("Enregistré");}catch(e){toast("Compagnon injoignable — "+e.message,true);}
 }
 
