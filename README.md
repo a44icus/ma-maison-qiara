@@ -225,7 +225,7 @@ Application [Capacitor 6](https://capacitorjs.com) : une interface web (`app/www
 
 ### Installer
 
-Téléchargez `MaMaison-1.1.apk` depuis la page **[Releases](../../releases)**, puis installez-la en autorisant les sources inconnues. Au premier lancement, indiquez l'adresse de la caméra et le mot de passe administrateur.
+Téléchargez `MaMaison-1.2.apk` depuis la page **[Releases](../../releases)**, puis installez-la en autorisant les sources inconnues. Au premier lancement, indiquez l'adresse de la caméra et le mot de passe administrateur.
 
 ### Compiler soi-même
 
